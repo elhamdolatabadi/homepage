@@ -1,0 +1,55 @@
+# PROFILE — name, positions and links shown at the top of the website.
+# Edit the text after the colons. Keep the spaces at the start of lines as they are.
+
+name: Elham Dolatabadi
+honour: York Research Chair in Safe AI for Health   # small line above the name
+email: edolatab@yorku.ca
+photo: /images/elham.jpg                            # file in public/images/
+
+# The big sentence under the name. Each line is shown on its own line.
+# **word** = highlighted in colour, *words* = red italic.
+tagline: |
+  Foundation models that **strengthen**,
+  *rather than replace*,
+  the **human-centred** nature of healthcare.
+
+# The first role is shown as the heading; the others are listed below it.
+positions:
+  - role: Assistant Professor
+    place: Faculty of Health, York University
+    link: https://www.yorku.ca/health/
+  - role: Assistant Professor
+    place: Electrical Engineering and Computer Science, Lassonde School of Engineering, York University
+    link: https://lassonde.yorku.ca/eecs/
+  - role: Faculty Affiliate
+    place: Vector Institute
+    link: https://vectorinstitute.ai/
+  - role: Lead of the Research Committee
+    place: Connected Minds
+    link: https://www.yorku.ca/research/connected-minds/
+  - role: Principal Investigator
+    place: i4Health Research Lab
+    link: https://www.insight4healthlab.com/
+
+links:
+  google_scholar: https://scholar.google.com/citations?user=A2AROnAAAAAJ&hl=en
+  linkedin: https://www.linkedin.com/in/elham-dolatabadi-linkedin/
+  x: https://x.com/edolatabadi
+
+lab:
+  name: i4Health Research Lab
+  link: https://www.insight4healthlab.com/
+  quote: Health AI should move beyond prediction, toward decision intelligence that complements human agency.
+
+# Shown under the email in the Contact section.
+contact_note: Prospective students and collaborators, please see the lab's open positions first.
+
+# Shown in the footer and lab section, linked.
+affiliations:
+  - name: York University
+    link: https://www.yorku.ca/
+  - name: Vector Institute
+    link: https://vectorinstitute.ai/
+
+# What Google shows under the site's name in search results.
+search_description: Elham Dolatabadi is an Assistant Professor at York University and Faculty Affiliate at the Vector Institute, leading the i4Health Research Lab on foundation models that strengthen, rather than replace, human-centred healthcare.

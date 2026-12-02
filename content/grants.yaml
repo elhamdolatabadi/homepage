@@ -1,0 +1,53 @@
+# GRANTS & AWARDS
+# To add one, copy a block (from "- type:" down to "link:") and change the text.
+#
+# type: one of  Award | Principal Investigator | Project grant | With collaborators
+#       (shown as a quiet label under each grant)
+# full_name is optional.
+
+intro: We gratefully acknowledge the support of the funding agencies whose generous contributions made my research possible.
+
+grants:
+  - type: Award
+    funder: York University
+    program: York Research Chair in Safe AI for Health
+    link: https://www.yorku.ca/
+
+  - type: Principal Investigator
+    funder: CFI
+    full_name: Canada Foundation for Innovation
+    program: John R. Evans Leaders Fund
+    link: https://www.innovation.ca/
+
+  - type: Principal Investigator
+    funder: NSERC
+    full_name: Natural Sciences and Engineering Research Council of Canada
+    program: Discovery Grant
+    link: https://www.nserc-crsng.gc.ca/
+
+  - type: Principal Investigator
+    funder: CIHR
+    full_name: Canadian Institutes of Health Research
+    program: Special Call, Centre for Research on Pandemic Preparedness and Health Emergencies
+    link: https://cihr-irsc.gc.ca/
+
+  - type: Principal Investigator
+    funder: Long Covid Web
+    program: Seed Grant
+    link: https://www.longcovidweb.ca/
+
+  - type: Principal Investigator
+    funder: Connected Minds
+    program: Seed Grant
+    link: https://www.yorku.ca/research/connected-minds/
+
+  - type: Project grant
+    funder: OpenAI
+    program: AI and Mental Health Grant, Cognitive Atrophy project
+    link: https://openai.com/
+
+  - type: With collaborators
+    funder: CIHR
+    full_name: Canadian Institutes of Health Research
+    program: Project Grant
+    link: https://cihr-irsc.gc.ca/

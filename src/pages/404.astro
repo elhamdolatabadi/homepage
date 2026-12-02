@@ -1,0 +1,27 @@
+---
+import Page from '../layouts/Page.astro';
+import { withBase } from '../lib/url';
+---
+
+<Page title="Page not found">
+  <main class="nf">
+    <p class="mono">404</p>
+    <h1>This page has moved or never existed.</h1>
+    <p><a href={withBase('/')}>Back to the homepage</a></p>
+  </main>
+</Page>
+
+<style>
+  .nf {
+    max-width: 42rem;
+    margin: 0 auto;
+    padding: 6rem clamp(1.25rem, 5vw, 2rem);
+  }
+  .mono {
+    color: var(--mark);
+  }
+  h1 {
+    font-size: clamp(1.8rem, 1.4rem + 2vw, 2.6rem);
+    margin: 0.8rem 0 1.5rem;
+  }
+</style>

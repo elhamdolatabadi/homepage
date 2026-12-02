@@ -1,0 +1,15 @@
+---
+/** ED monogram: the E lives inside the D, sharing its stem; the middle arm ends in a dot. */
+interface Props {
+  size?: number;
+  class?: string;
+}
+const { size = 36, class: cls = '' } = Astro.props;
+---
+
+<svg class:list={['logo', cls]} width={size} height={size} viewBox="0 0 48 48" fill="none" aria-hidden="true">
+  <rect width="48" height="48" rx="9" fill="var(--logo-bg)"></rect>
+  <path d="M12 9.5 V38.5 M12 9.5 H22 A14.5 14.5 0 0 1 22 38.5 H12" stroke="var(--logo-fg)" stroke-width="3" stroke-linecap="square"></path>
+  <path d="M12 24 H24" stroke="var(--logo-fg)" stroke-width="3"></path>
+  <circle cx="28.5" cy="24" r="3.6" fill="var(--gold)"></circle>
+</svg>

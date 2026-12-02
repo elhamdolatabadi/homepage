@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.astro/
+.DS_Store
+.cursor/
+.cursorignore
+*.code-workspace
+.vscode/
+.env
+.env.*

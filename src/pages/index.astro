@@ -1,0 +1,763 @@
+---
+import Page from '../layouts/Page.astro';
+import Publications from '../components/Publications.astro';
+import Logo from '../components/Logo.astro';
+import Links from '../components/Links.astro';
+import ConferencePopup from '../components/ConferencePopup.astro';
+import * as About from '../../content/about.md';
+import { profile } from '../data/profile';
+import { publications } from '../data/publications';
+import { upcomingOrActive, type Presentation } from '../data/conferences';
+import { withBase } from '../lib/url';
+import { fmtDay } from '../lib/time';
+
+const sections = [
+  { id: 'about', label: 'About', color: 'mark' },
+  { id: 'publications', label: 'Publications', color: 'indigo' },
+  { id: 'grants', label: 'Grants', color: 'gold' },
+  { id: 'contact', label: 'Contact', color: 'plum' },
+];
+const acc = (id: string) => {
+  const c = sections.find((s) => s.id === id)!.color;
+  return `--acc: var(--${c === 'gold' ? 'gold-ink' : c}); --acc-soft: var(--${c}-soft); --acc-dot: var(--${c});`;
+};
+
+const conf = upcomingOrActive()[0];
+const byCity = new Map<string, Presentation[]>();
+conf?.others.forEach((pr) => byCity.set(pr.city, [...(byCity.get(pr.city) ?? []), pr]));
+const andList = <T,>(xs: T[]) => xs.map((x, i) => ({ x, sep: i === 0 ? '' : i === xs.length - 1 ? ' and ' : ', ' }));
+
+const year = new Date().getFullYear();
+---
+
+
+<Page>
+  {
+    conf && (
+      <aside class="announce" aria-label={`${conf.name} ${conf.edition}`}>
+        <p>
+          <span class="mono tag">
+            <span class="pulse" aria-hidden="true" />
+            {conf.name} {conf.edition}
+          </span>
+          <span>
+            We’re presenting <a href={`#${conf.lead.paperId}`}>{conf.lead.nickname}</a> in {conf.lead.city} (poster {conf.lead.poster},{' '}
+            {fmtDay(conf.lead.start, conf.lead.timeZone)})
+            {[...byCity].map(([city, list], ci) => (
+              <>
+                {ci === 0 ? ', plus ' : ci === byCity.size - 1 ? ' and ' : ', '}
+                {andList(list).map(({ x, sep }) => (
+                  <>
+                    {sep}
+                    <a href={`#${x.paperId}`}>{x.nickname}</a>
+                  </>
+                ))}{' '}
+                in {city}
+              </>
+            ))}
+            .
+          </span>
+        </p>
+      </aside>
+    )
+  }
+
+  <div class="grid-paper" aria-hidden="true"></div>
+
+  <div class="layout">
+    <nav class="toc" aria-label="Sections">
+      <a href="#top" class="brand" aria-label={`${profile.name}, back to top`}>
+        <Logo size={40} />
+        <span class="brand-name">{profile.name}</span>
+      </a>
+      <ol class="mono">
+        {
+          sections.map((s, i) => (
+            <li style={acc(s.id)}>
+              <a href={`#${s.id}`} data-spy={s.id}>
+                <span class="i">{String(i + 1).padStart(2, '0')}</span>
+                {s.label}
+              </a>
+            </li>
+          ))
+        }
+      </ol>
+      <a href="#top" class="mono toc-top">↑ top</a>
+    </nav>
+
+    <main id="main">
+      <header class="row hero" id="about">
+        <div class="hero-main">
+          <p class="mono kicker">{profile.chair}</p>
+          <h1>{profile.name}</h1>
+          <div class="about-block" style={acc('about')}>
+            <h2 class="about-title"><span class="mono num">01</span>{About.frontmatter.title}</h2>
+            <div class="md"><About.Content /></div>
+          </div>
+          <ul class="positions">
+            {
+              profile.positions.map((p) => (
+                <li>
+                  <span class="role">{p.role}</span>
+                  <a href={p.url} target="_blank" rel="noopener">
+                    {p.org}
+                  </a>
+                </li>
+              ))
+            }
+          </ul>
+          <Links class="hero-links" />
+        </div>
+        <aside class="hero-side">
+          <div class="photo">
+            <img src={withBase(profile.photo)} alt={`Portrait of ${profile.name}`} width="454" height="512" />
+          </div>
+        </aside>
+      </header>
+
+      <section class="sec wide" id="publications" style={acc('publications')}>
+        <h2><span class="mono num">02</span>Publications <span class="mono total">{publications.length}</span></h2>
+        <Publications />
+      </section>
+
+      <section class="row sec full" id="grants" style={acc('grants')}>
+        <h2><span class="mono num">03</span>Grants &amp; awards</h2>
+        <p class="grants-intro">{profile.grantsIntro}</p>
+        <ul class="grants">
+          {
+            profile.grants.map((g) => (
+              <li>
+                <p class="g-program">{g.program}</p>
+                <p class="g-meta">
+                  <span class="mono g-role">{g.label}</span>
+                  <span class="sep" aria-hidden="true">·</span>
+                  <a href={g.url} target="_blank" rel="noopener" title={g.full || undefined}>
+                    {g.full ? `${g.funder} (${g.full})` : g.funder}
+                  </a>
+                </p>
+              </li>
+            ))
+          }
+        </ul>
+      </section>
+
+      <section class="row sec full" id="contact" style={acc('contact')}>
+        <h2><span class="mono num">04</span>Contact</h2>
+        <div class="md">
+          <p class="email"><a href={`mailto:${profile.email}`}>{profile.email}</a></p>
+          <Links class="contact-row" />
+          {
+            profile.contactNote && (
+              <p>
+                {profile.contactNote}{' '}
+                <a href={profile.links.lab} target="_blank" rel="noopener">
+                  {profile.lab.name} ↗
+                </a>
+              </p>
+            )
+          }
+        </div>
+      </section>
+    </main>
+  </div>
+
+  {conf && <ConferencePopup conf={conf} />}
+
+  <footer class="foot">
+    <div class="foot-inner">
+      <div class="foot-id">
+        <Logo size={44} class="foot-logo" />
+        <div>
+          <p class="foot-name">{profile.name}</p>
+          <p class="mono foot-aff">
+            {
+              profile.affiliations.map((a, i) => (
+                <>
+                  {i > 0 && ' · '}
+                  <a href={a.link} target="_blank" rel="noopener">
+                    {a.name}
+                  </a>
+                </>
+              ))
+            }
+          </p>
+        </div>
+      </div>
+      <p class="mono foot-meta">
+        <span>© {year}</span>
+        <a href="#top">Back to top ↑</a>
+      </p>
+    </div>
+  </footer>
+</Page>
+
+<script>
+  const links = [...document.querySelectorAll<HTMLAnchorElement>('[data-spy]')];
+  const targets = links.map((a) => document.getElementById(a.dataset.spy!)!);
+  const spy = () => {
+    const line = window.innerHeight * 0.3;
+    let current = '';
+    for (const t of targets) if (t.getBoundingClientRect().top <= line) current = t.id;
+    if (window.innerHeight + window.scrollY >= document.body.scrollHeight - 4) current = targets.at(-1)!.id;
+    links.forEach((a) => {
+      const on = a.dataset.spy === current;
+      a.classList.toggle('on', on);
+      on ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current');
+      if (on && a.closest('.toc')!.scrollWidth > a.closest('.toc')!.clientWidth) a.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    });
+    document.documentElement.classList.toggle('scrolled', window.scrollY > 400);
+  };
+  spy();
+  window.addEventListener('scroll', spy, { passive: true });
+</script>
+
+<style>
+  /* conference announcement */
+  .announce {
+    display: none;
+    background: var(--night);
+    color: var(--on-night);
+    font-size: 0.95rem;
+    line-height: 1.5;
+  }
+  :global(html[data-conf='on']) .announce {
+    display: block;
+  }
+  .announce p {
+    max-width: calc(var(--page) + 5rem);
+    margin: 0 auto;
+    padding: 0.7rem clamp(1.25rem, 4vw, 2.5rem);
+    display: flex;
+    gap: 0.4rem 1rem;
+    align-items: baseline;
+    flex-wrap: wrap;
+  }
+  .announce .tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--gold);
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .pulse {
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+    background: var(--gold);
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--gold) 60%, transparent);
+    animation: pulse 2.2s infinite;
+  }
+  @keyframes pulse {
+    70% {
+      box-shadow: 0 0 0 0.5rem transparent;
+    }
+    100% {
+      box-shadow: 0 0 0 0 transparent;
+    }
+  }
+  .announce a {
+    color: var(--on-night);
+    font-weight: 600;
+    text-decoration-color: var(--gold);
+  }
+
+  /* faint graph paper behind the header */
+  .grid-paper {
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 46rem;
+    z-index: -1;
+    background-image:
+      linear-gradient(to right, color-mix(in srgb, var(--indigo) 9%, transparent) 1px, transparent 1px),
+      linear-gradient(to bottom, color-mix(in srgb, var(--indigo) 9%, transparent) 1px, transparent 1px);
+    background-size: 28px 28px;
+    -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 35%, transparent 100%);
+    mask-image: linear-gradient(to bottom, #000 0%, #000 35%, transparent 100%);
+  }
+  :global(body) {
+    position: relative;
+    isolation: isolate;
+  }
+
+  .layout {
+    display: grid;
+    grid-template-columns: var(--margin) minmax(0, calc(var(--measure) + var(--gap) + var(--side)));
+    column-gap: var(--gap);
+    justify-content: center;
+    padding: 0 clamp(1.25rem, 4vw, 2.5rem);
+  }
+  main {
+    padding: clamp(3rem, 7vw, 5.5rem) 0 2rem;
+    min-width: 0;
+  }
+  .row {
+    display: grid;
+    grid-template-columns: minmax(0, var(--measure)) var(--side);
+    column-gap: var(--gap);
+    align-items: start;
+  }
+
+  /* section index in the left margin */
+  .toc {
+    position: sticky;
+    top: 0;
+    align-self: start;
+    padding-top: clamp(3rem, 7vw, 5.5rem);
+    display: flex;
+    flex-direction: column;
+    gap: 2rem;
+  }
+  .brand {
+    display: flex;
+    flex-direction: column;
+    gap: 0.7rem;
+    color: var(--ink);
+    text-decoration: none;
+  }
+  .brand :global(.logo) {
+    transition: transform 0.3s;
+  }
+  .brand:hover :global(.logo) {
+    transform: rotate(-6deg);
+  }
+  .brand-name {
+    font-size: 0.95rem;
+    line-height: 1.3;
+    opacity: 0;
+    transition: opacity 0.25s;
+  }
+  :global(html.scrolled) .brand-name {
+    opacity: 1;
+  }
+  .toc ol {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 0.1rem;
+  }
+  .toc ol a {
+    position: relative;
+    display: flex;
+    gap: 0.75rem;
+    padding: 0.28rem 0 0.28rem 0.85rem;
+    color: var(--muted);
+    text-decoration: none;
+    transition: color 0.15s;
+  }
+  .toc ol a::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0.35rem;
+    bottom: 0.35rem;
+    width: 3px;
+    border-radius: 2px;
+    background: var(--acc-dot);
+    opacity: 0.25;
+    transition: opacity 0.2s, transform 0.2s;
+    transform: scaleY(0.6);
+  }
+  .toc ol a:hover,
+  .toc ol a.on {
+    color: var(--ink);
+  }
+  .toc ol a:hover::before,
+  .toc ol a.on::before {
+    opacity: 1;
+    transform: none;
+  }
+  .toc .i {
+    color: var(--acc);
+    opacity: 0.75;
+  }
+  .toc-top {
+    color: var(--muted);
+    text-decoration: none;
+    opacity: 0;
+    transition: opacity 0.25s;
+  }
+  :global(html.scrolled) .toc-top {
+    opacity: 1;
+  }
+
+  /* header */
+  .kicker {
+    display: inline-block;
+    color: var(--mark);
+    background: var(--mark-soft);
+    padding: 0.2rem 0.6rem;
+    border-radius: 3px;
+    margin-bottom: 1.2rem;
+  }
+  .hero-main {
+    container-type: inline-size;
+  }
+  h1 {
+    font-size: clamp(2.3rem, min(1.6rem + 3.4vw, 12cqi), 4rem);
+    font-weight: 450;
+    letter-spacing: -0.025em;
+    line-height: 1.02;
+  }
+  .about-block {
+    margin: 1.5rem 0 0;
+    padding-top: 1.1rem;
+    border-top: 2px solid var(--acc-dot);
+  }
+  .about-title {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    font-size: 1.25rem;
+    font-weight: 500;
+    margin: 0 0 0.85rem;
+  }
+  .about-block .md {
+    font-size: 0.88em;
+    line-height: 1.55;
+    color: var(--ink-2);
+  }
+  .positions {
+    list-style: none;
+    margin: 1.5rem 0 0;
+    padding: 1.15rem 0 0;
+    border-top: 1px solid var(--rule);
+    font-size: 0.88em;
+    display: grid;
+    gap: 0.35rem;
+  }
+  .positions li {
+    display: grid;
+    grid-template-columns: 10.5rem 1fr;
+    gap: 0.85rem;
+  }
+  .role {
+    color: var(--muted);
+    font-size: 0.95em;
+    padding-top: 0.05em;
+  }
+  .positions a {
+    color: var(--ink);
+  }
+  .photo {
+    position: relative;
+    margin: 0 0.6rem 0.6rem 0;
+  }
+  .photo::before {
+    content: '';
+    position: absolute;
+    inset: 0.6rem -0.6rem -0.6rem 0.6rem;
+    border-radius: 6px;
+    background: var(--gold-soft);
+    border: 1px solid color-mix(in srgb, var(--gold) 45%, transparent);
+    z-index: -1;
+  }
+  .photo img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 6px;
+  }
+  .hero {
+    grid-template-columns: minmax(0, 1fr) calc(var(--side) + 5rem);
+    column-gap: clamp(2.5rem, 4vw, 3.5rem);
+  }
+  .hero-links {
+    margin-top: 2.25rem;
+  }
+  .md :global(.contact-row) {
+    margin: 0 0 1.4rem;
+  }
+
+  /* sections */
+  .sec {
+    margin-top: clamp(4.5rem, 9vw, 7rem);
+    scroll-margin-top: calc(var(--nav-h) + 1.5rem);
+  }
+  .sec h2 {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    font-size: clamp(1.55rem, 1.3rem + 0.7vw, 1.95rem);
+    font-weight: 500;
+    letter-spacing: -0.012em;
+    padding-top: 1.1rem;
+    border-top: 2px solid var(--acc-dot);
+    margin-bottom: 1.7rem;
+  }
+  .num {
+    display: inline-grid;
+    place-items: center;
+    min-width: 2.1rem;
+    height: 1.6rem;
+    padding: 0 0.4rem;
+    border-radius: 4px;
+    background: var(--acc-soft);
+    color: var(--acc);
+    font-size: 0.78rem;
+    font-weight: 500;
+  }
+  .total {
+    color: var(--muted);
+    font-size: 0.8rem;
+    font-weight: 400;
+  }
+  .md {
+    font-size: 0.95em;
+    line-height: 1.58;
+  }
+  .md :global(a) {
+    text-decoration-color: color-mix(in srgb, var(--acc-dot) 70%, transparent);
+  }
+  .full .md {
+    grid-column: 1 / -1;
+  }
+  .md :global(p:last-child) {
+    margin-bottom: 0;
+  }
+  .note {
+    grid-column: 2;
+    grid-row: 2;
+    font-size: 0.92rem;
+    line-height: 1.55;
+    color: var(--ink-2);
+    font-style: italic;
+    padding-left: 1rem;
+    border-left: 2px solid var(--acc-soft);
+  }
+  .quote {
+    position: relative;
+    background: var(--acc-soft);
+    border-left: 0;
+    border-radius: 6px;
+    padding: 1.6rem 1.2rem 1.1rem;
+    font-size: 1rem;
+    color: var(--ink);
+  }
+  .quote::before {
+    content: '“';
+    position: absolute;
+    top: -0.35rem;
+    left: 0.9rem;
+    font-size: 3.2rem;
+    line-height: 1;
+    font-style: normal;
+    color: var(--acc);
+  }
+  .note .src {
+    font-style: normal;
+    margin: 0;
+  }
+  .note p:last-child {
+    margin-bottom: 0;
+  }
+
+  .grants-intro {
+    grid-column: 1 / -1;
+    margin: -0.4rem 0 1.4rem;
+    max-width: 46rem;
+    color: var(--ink-2);
+    font-size: 0.95em;
+    line-height: 1.55;
+  }
+  .grants {
+    grid-column: 1 / -1;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border-top: 1px solid var(--rule);
+  }
+  .grants li {
+    padding: 0.95rem 0;
+    border-bottom: 1px solid var(--rule);
+  }
+  .g-program {
+    margin: 0 0 0.25rem !important;
+    font-size: 1.05em;
+    font-weight: 520;
+    letter-spacing: -0.01em;
+    color: var(--ink);
+  }
+  .g-meta {
+    margin: 0 !important;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.35rem 0.55rem;
+    font-size: 0.9em;
+    color: var(--ink-2);
+  }
+  .g-role {
+    color: var(--muted);
+    font-size: 0.72rem;
+    letter-spacing: 0.02em;
+  }
+  .g-meta .sep {
+    color: var(--rule);
+  }
+  .g-meta a {
+    color: var(--ink-2);
+    text-decoration-color: color-mix(in srgb, var(--ink-2) 35%, transparent);
+  }
+  .g-meta a:hover {
+    color: var(--link);
+  }
+
+  .email {
+    font-size: 1.5em;
+  }
+  .email a {
+    color: var(--ink);
+    text-decoration-color: var(--acc-dot);
+    text-decoration-thickness: 2px;
+  }
+
+  /* footer */
+  .foot {
+    margin-top: clamp(4rem, 8vw, 6rem);
+    background: var(--night);
+    color: var(--on-night);
+  }
+  .foot-inner {
+    max-width: calc(var(--page) + 5rem);
+    margin: 0 auto;
+    padding: 2.2rem clamp(1.25rem, 4vw, 2.5rem);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1.5rem;
+    flex-wrap: wrap;
+  }
+  .foot-id {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
+  .foot :global(.foot-logo) {
+    --logo-bg: var(--on-night);
+    --logo-fg: var(--night);
+  }
+  .foot p {
+    margin: 0;
+  }
+  .foot-name {
+    font-size: 1.15rem;
+  }
+  .foot-aff a,
+  .foot-meta a {
+    color: color-mix(in srgb, var(--on-night) 75%, transparent);
+    text-decoration: none;
+  }
+  .foot-aff a:hover,
+  .foot-meta a:hover {
+    color: var(--on-night);
+  }
+  .foot-meta {
+    display: flex;
+    gap: 1.5rem;
+    color: color-mix(in srgb, var(--on-night) 60%, transparent);
+  }
+
+  /* no right margin: notes and filters move into the text column */
+  @media (max-width: 1240px) {
+    .layout {
+      grid-template-columns: var(--margin) minmax(0, 1fr);
+    }
+    .row {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .note {
+      grid-column: 1;
+      grid-row: auto;
+      margin-top: 1.6rem;
+    }
+    .hero {
+      grid-template-columns: minmax(0, 1fr) 14rem;
+      column-gap: 2.4rem;
+    }
+  }
+
+  /* phones and small tablets: the index becomes a bar along the top */
+  @media (max-width: 900px) {
+    .layout {
+      grid-template-columns: minmax(0, 1fr);
+      padding: 0;
+    }
+    main {
+      padding: 2.5rem clamp(1.25rem, 5vw, 2rem) 1.5rem;
+    }
+    .toc {
+      flex-direction: row;
+      align-items: center;
+      gap: 1.1rem;
+      padding: 0 clamp(1.25rem, 5vw, 2rem);
+      height: var(--nav-h);
+      background: color-mix(in srgb, var(--paper) 92%, transparent);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--rule);
+      z-index: 5;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .toc::-webkit-scrollbar {
+      display: none;
+    }
+    .brand {
+      flex: none;
+    }
+    .brand :global(.logo) {
+      width: 28px;
+      height: 28px;
+    }
+    .brand-name,
+    .toc-top {
+      display: none;
+    }
+    .toc ol {
+      display: flex;
+      gap: 0.4rem;
+    }
+    .toc ol a {
+      white-space: nowrap;
+      padding: 0.25rem 0.55rem;
+    }
+    .toc ol a::before {
+      left: 0.55rem;
+      right: 0.55rem;
+      top: auto;
+      bottom: -0.1rem;
+      width: auto;
+      height: 2px;
+      transform: scaleX(0.4);
+      opacity: 0;
+    }
+    .toc .i {
+      display: none;
+    }
+  }
+  @media (max-width: 560px) {
+    .hero {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .hero-side {
+      grid-row: 1;
+      display: flex;
+      gap: 1.4rem;
+      align-items: flex-end;
+      margin-bottom: 2rem;
+    }
+    .photo {
+      width: 9.5rem;
+      flex: none;
+    }
+    .hero-links {
+      margin-top: 1.8rem;
+    }
+    .positions li {
+      grid-template-columns: 1fr;
+      gap: 0.05rem;
+    }
+  }
+</style>

@@ -1,0 +1,481 @@
+---
+import { publications, paperUrl } from '../data/publications';
+import { profile } from '../data/profile';
+import { conferences, upcomingOrActive } from '../data/conferences';
+import { fmtDay } from '../lib/time';
+
+const conf = upcomingOrActive()[0];
+/** Always pin the NeurIPS presentation trio first (order from conference.yaml). */
+const presentList = conferences[0] ? [conferences[0].lead, ...conferences[0].others] : [];
+const presented = new Map(presentList.map((pr) => [pr.paperId, pr]));
+const presentIdx = (id: string) => {
+  const i = presentList.findIndex((pr) => pr.paperId === id);
+  return i === -1 ? 999 : i;
+};
+
+/** Top AI / ML / NLP venues — red badge */
+const TOP_RE =
+  /^(NeurIPS|ICML|ICLR|CVPR|ICCV|ECCV|WACV|ACL|EMNLP|EACL|NAACL|AAAI|MICCAI|CHI|KDD|WWW|COLM|AISTATS|TMLR|Nature|Science|JAMA|NEJM|Lancet)\b/i;
+
+const isTopVenue = (abbr?: string) => Boolean(abbr && TOP_RE.test(abbr));
+
+/** 0 = papers she's presenting (first), 1 = other top venues, 2 = other 2026 */
+const rank = (p: (typeof publications)[number]) => {
+  if (presented.has(p.id)) return 0;
+  if (isTopVenue(p.venueShort)) return 1;
+  return 2;
+};
+
+/** Site list: top venues + every 2026 paper (incl. arXiv). Older non-top → Scholar. */
+const listed = publications
+  .filter((p) => p.year >= 2026 || isTopVenue(p.venueShort))
+  .sort(
+    (a, b) =>
+      rank(a) - rank(b) || presentIdx(a.id) - presentIdx(b.id) || b.year - a.year || a.title.localeCompare(b.title),
+  );
+
+const counts = new Map<string, number>();
+listed.forEach((p) => p.keywords.forEach((k) => counts.set(k, (counts.get(k) ?? 0) + 1)));
+const keywords = [...counts.entries()].filter(([, n]) => n > 1).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+
+const parts = profile.name.toLowerCase().split(/\s+/);
+const [myFirst, myLast] = [parts[0], parts[parts.length - 1]];
+const isMe = (a: string) => {
+  const w = a.toLowerCase().split(/\s+/);
+  return w[w.length - 1] === myLast && w[0].replace('.', '')[0] === myFirst[0];
+};
+---
+
+<div class="pubs" data-pubs>
+  <aside class="pub-tools" role="search">
+    <label class="search">
+      <span class="mono lbl">Search</span>
+      <input type="search" placeholder="title, author, venue…" data-q />
+    </label>
+    <div class="kw" role="group" aria-label="Filter by topic">
+      <span class="mono lbl">Topics</span>
+      <button type="button" class="mono on" data-filter="">all <span class="n">{listed.length}</span></button>
+      {
+        keywords.map(([k, n]) => (
+          <button type="button" class="mono" data-filter={k}>
+            {k.toLowerCase()} <span class="n">{n}</span>
+          </button>
+        ))
+      }
+    </div>
+    <div class="meta">
+      <p class="mono count" aria-live="polite" data-count></p>
+      <a class="mono scholar" href={profile.links.scholar} target="_blank" rel="noopener">Full list on Google Scholar ↗</a>
+    </div>
+  </aside>
+
+  <div class="list">
+    <ol>
+      {
+        listed.map((p) => {
+          const pr = presented.get(p.id);
+          const top = isTopVenue(p.venueShort);
+          return (
+            <li
+              class="pub"
+              id={p.id}
+              data-id={p.id}
+              data-keywords={p.keywords.join('|')}
+              data-search={[p.title, p.authors.join(' '), p.venue, p.venueShort ?? '', p.keywords.join(' ')].join(' ').toLowerCase()}
+            >
+              {pr && (
+                <p class="mono conf-tag">
+                  {conf!.name} {conf!.edition} · {pr.city}, poster {pr.poster} · {fmtDay(pr.start, pr.timeZone)}
+                </p>
+              )}
+              <p class="t">
+                <a href={paperUrl(p)} target="_blank" rel="noopener">
+                  {p.title}
+                </a>
+              </p>
+              <p class="a">
+                {p.authors.map((a, i) => (
+                  <>
+                    {isMe(a) ? <b>{a}</b> : a}
+                    {i < p.authors.length - 1 ? ', ' : ''}
+                  </>
+                ))}
+                {p.etAl && ', et al.'}
+              </p>
+              <p class="v">
+                {p.venueShort && <span class:list={['mono abbr', { top }]}>{p.venueShort}</span>}
+                <i>{p.venue}</i>
+              </p>
+              <p class="mono links">
+                {p.links.paper && (
+                  <a href={p.links.paper} target="_blank" rel="noopener">
+                    paper
+                  </a>
+                )}
+                {p.links.code && (
+                  <a href={p.links.code} target="_blank" rel="noopener">
+                    code
+                  </a>
+                )}
+                {p.links.data && (
+                  <a href={p.links.data} target="_blank" rel="noopener">
+                    data
+                  </a>
+                )}
+                <button type="button" class="bib-toggle" aria-expanded="false" aria-controls={`bib-${p.id}`}>
+                  bibtex
+                </button>
+              </p>
+              <div class="bib" id={`bib-${p.id}`} hidden>
+                <pre>{p.bibtex}</pre>
+                <button type="button" class="mono copy" data-copy>
+                  copy
+                </button>
+              </div>
+            </li>
+          );
+        })
+      }
+    </ol>
+  </div>
+
+  <p class="empty" hidden data-empty>
+    No matching publications.
+  </p>
+</div>
+
+<script>
+  const root = document.querySelector<HTMLElement>('[data-pubs]')!;
+  const q = root.querySelector<HTMLInputElement>('[data-q]')!;
+  const filters = [...root.querySelectorAll<HTMLButtonElement>('[data-filter]')];
+  const count = root.querySelector<HTMLElement>('[data-count]')!;
+  let keyword = new URLSearchParams(location.search).get('topic') ?? '';
+
+  const pubs = () => [...root.querySelectorAll<HTMLElement>('.pub')];
+
+  function apply() {
+    const words = q.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    let matches = 0;
+    const all = pubs();
+    all.forEach((el) => {
+      const ok = (!keyword || el.dataset.keywords!.split('|').includes(keyword)) && words.every((w) => el.dataset.search!.includes(w));
+      el.hidden = !ok;
+      if (ok) matches++;
+    });
+    root.querySelector<HTMLElement>('[data-empty]')!.hidden = matches > 0;
+    count.textContent = matches === all.length ? `${all.length} papers` : `showing ${matches} of ${all.length}`;
+    filters.forEach((b) => b.classList.toggle('on', b.dataset.filter === keyword));
+  }
+
+  filters.forEach((b) =>
+    b.addEventListener('click', () => {
+      keyword = keyword === b.dataset.filter ? '' : b.dataset.filter!;
+      const url = new URL(location.href);
+      keyword ? url.searchParams.set('topic', keyword) : url.searchParams.delete('topic');
+      history.replaceState(null, '', url);
+      apply();
+      if (root.getBoundingClientRect().top < 0) root.scrollIntoView({ behavior: 'smooth' });
+    }),
+  );
+  q.addEventListener('input', apply);
+
+  root.addEventListener('click', async (e) => {
+    const t = e.target as HTMLElement;
+    const toggle = t.closest<HTMLButtonElement>('.bib-toggle');
+    if (toggle) {
+      const panel = document.getElementById(toggle.getAttribute('aria-controls')!)!;
+      panel.hidden = !panel.hidden;
+      toggle.setAttribute('aria-expanded', String(!panel.hidden));
+    }
+    const copy = t.closest<HTMLButtonElement>('[data-copy]');
+    if (copy) {
+      await navigator.clipboard.writeText(copy.previousElementSibling!.textContent ?? '');
+      copy.textContent = 'copied ✓';
+      setTimeout(() => (copy.textContent = 'copy'), 1600);
+    }
+  });
+
+  function reveal() {
+    const id = location.hash.slice(1);
+    if (!id) return;
+    const el = root.querySelector<HTMLElement>(`.pub[data-id="${CSS.escape(id)}"]`);
+    if (!el) return;
+    if (el.hidden) {
+      keyword = '';
+      q.value = '';
+      apply();
+    }
+    el.scrollIntoView();
+    el.classList.remove('flash');
+    void el.offsetWidth;
+    el.classList.add('flash');
+  }
+
+  apply();
+  window.addEventListener('hashchange', reveal);
+  reveal();
+</script>
+
+<style>
+  .search {
+    display: block;
+    max-width: 34rem;
+  }
+  .pub-tools {
+    display: grid;
+    gap: 0.95rem;
+    margin-bottom: 2rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid var(--rule);
+    font-size: 0.82rem;
+  }
+  .lbl {
+    display: block;
+    color: var(--muted);
+    font-size: 0.65rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 0.35rem;
+  }
+  input {
+    width: 100%;
+    font: inherit;
+    font-size: 0.9rem;
+    color: var(--ink);
+    background: transparent;
+    border: 0;
+    border-bottom: 1px solid var(--rule);
+    padding: 0.28rem 0;
+    border-radius: 0;
+  }
+  input:focus {
+    outline: none;
+    border-bottom-color: var(--ink);
+  }
+  input::placeholder {
+    color: var(--muted);
+    font-style: italic;
+  }
+  .kw {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem 0.4rem;
+  }
+  .kw .lbl {
+    width: 100%;
+  }
+  .kw button {
+    background: transparent;
+    border: 1px solid var(--rule);
+    border-radius: 999px;
+    padding: 0.12rem 0.55rem;
+    cursor: pointer;
+    color: var(--ink-2);
+    font-size: 0.75rem;
+    transition:
+      background 0.15s,
+      border-color 0.15s,
+      color 0.15s;
+  }
+  .kw button:hover {
+    border-color: var(--acc-dot);
+    color: var(--ink);
+  }
+  .kw button.on {
+    background: var(--acc-dot);
+    border-color: var(--acc-dot);
+    color: var(--paper);
+  }
+  .kw button.on .n {
+    color: inherit;
+    opacity: 0.75;
+  }
+  .kw .n {
+    color: var(--muted);
+  }
+  .meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 0.5rem 1.5rem;
+    flex-wrap: wrap;
+  }
+  .count,
+  .scholar {
+    color: var(--muted);
+    margin: 0;
+    font-size: 0.75rem;
+  }
+
+  ol {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .pub {
+    position: relative;
+    padding: 1rem 0 1.05rem;
+    scroll-margin-top: calc(var(--nav-h) + 1.5rem);
+  }
+  .pub::before {
+    content: '';
+    position: absolute;
+    left: -1.1rem;
+    top: 1.1rem;
+    bottom: 1.1rem;
+    width: 3px;
+    border-radius: 2px;
+    background: var(--acc-dot);
+    opacity: 0;
+    transform: scaleY(0.5);
+    transition:
+      opacity 0.2s,
+      transform 0.2s;
+  }
+  .pub:hover::before {
+    opacity: 1;
+    transform: none;
+  }
+  .pub + .pub {
+    border-top: 1px dotted var(--rule);
+  }
+  .pub p {
+    margin: 0;
+  }
+  .t {
+    font-size: 1.08em;
+    font-weight: 560;
+    line-height: 1.35;
+    letter-spacing: -0.003em;
+  }
+  .t a {
+    color: var(--ink);
+    text-decoration: none;
+  }
+  .t a:hover {
+    color: var(--link);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+  }
+  .a {
+    margin-top: 0.3rem !important;
+    color: var(--ink-2);
+    font-size: 0.93em;
+    line-height: 1.5;
+  }
+  .a b {
+    color: var(--ink);
+    font-weight: 620;
+  }
+  .v {
+    color: var(--ink-2);
+    font-size: 0.93em;
+  }
+  .abbr {
+    display: inline-block;
+    color: var(--acc);
+    background: var(--acc-soft);
+    border-radius: 3px;
+    padding: 0 0.4em;
+    margin-right: 0.55em;
+    font-size: 0.72rem;
+    font-style: normal;
+    font-weight: 500;
+    vertical-align: 0.08em;
+  }
+  .abbr.top {
+    color: #fff;
+    background: var(--mark);
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    font-size: 0.78rem;
+    padding: 0.12em 0.5em;
+  }
+  .links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1.1rem;
+    margin-top: 0.35rem !important;
+  }
+  .links a,
+  .bib-toggle {
+    color: var(--link);
+    text-decoration: none;
+  }
+  .links a:hover,
+  .bib-toggle:hover {
+    text-decoration: underline;
+  }
+  .bib-toggle {
+    background: none;
+    border: 0;
+    padding: 0;
+    cursor: pointer;
+    font: inherit;
+  }
+  .bib-toggle[aria-expanded='true'] {
+    color: var(--ink);
+  }
+  .bib {
+    position: relative;
+    margin-top: 0.7rem;
+  }
+  pre {
+    margin: 0;
+    padding: 0.9rem 1rem;
+    background: var(--tint);
+    border-left: 2px solid var(--acc-dot);
+    border-radius: 0 4px 4px 0;
+    font: 0.75rem/1.55 var(--mono);
+    color: var(--ink-2);
+    overflow-x: auto;
+    white-space: pre;
+  }
+  .copy {
+    position: absolute;
+    top: 0.5rem;
+    right: 0.5rem;
+    background: var(--paper);
+    border: 1px solid var(--rule);
+    padding: 0.15rem 0.5rem;
+    cursor: pointer;
+    font-size: 0.72rem;
+  }
+  .conf-tag {
+    display: none;
+    color: var(--gold-ink);
+    background: var(--gold-soft);
+    border-radius: 3px;
+    padding: 0.1rem 0.5rem;
+    font-size: 0.72rem;
+    margin-bottom: 0.45rem !important;
+  }
+  .conf-tag::before {
+    content: '●';
+    margin-right: 0.4rem;
+    color: var(--gold);
+  }
+  :global(html[data-conf='on']) .conf-tag {
+    display: inline-block;
+  }
+  .flash {
+    animation: flash 2.4s ease-out;
+  }
+  @keyframes flash {
+    0%,
+    30% {
+      background: var(--mark-soft);
+      box-shadow:
+        -0.75rem 0 0 var(--mark-soft),
+        0.75rem 0 0 var(--mark-soft);
+    }
+    100% {
+      background: transparent;
+      box-shadow: none;
+    }
+  }
+  .empty {
+    color: var(--muted);
+    font-style: italic;
+  }
+</style>

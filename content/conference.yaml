@@ -1,0 +1,48 @@
+# CONFERENCE ANNOUNCEMENT
+#
+# Between show_from and show_until (Toronto dates) the website shows a one-line
+# note at the top, tags the papers below in the publication list, and greets
+# first-time visitors with a small pop-up (with "add to calendar") for the
+# first presentation.
+# Before and after those dates it disappears by itself.
+# To turn it off right away: show: false
+#
+# For the next conference, just replace the details below.
+
+show: true
+name: NeurIPS 2026
+show_from: 2026-11-30
+show_until: 2026-12-20
+
+# The first presentation is the main one (named in the announcement and pop-up).
+# paper    = the paper's ID in publications.bib (the word after "@inproceedings{").
+# venue    = optional, e.g. the hall; shown in the pop-up and calendar entry.
+# message  = optional, the pop-up's one-line message.
+# time     = local time at the venue; timezone = the venue's timezone, e.g.
+#            Australia/Sydney, Europe/Paris, America/Toronto, America/Vancouver
+presentations:
+  - paper: flame-2026
+    short_name: FLAME
+    city: Sydney
+    poster: S418
+    venue: Hall 1 – 4
+    date: 2026-12-10
+    time: 10:00 - 13:00
+    timezone: Australia/Sydney
+    message: In Sydney? Visit our poster to discuss the work and share ideas.
+
+  - paper: cognitive-atrophy-2026
+    short_name: Cognitive Atrophy Bench
+    city: Paris
+    poster: P204
+    date: 2026-12-09
+    time: 11:00 - 13:00
+    timezone: Europe/Paris
+
+  - paper: openmedreason-2026
+    short_name: OpenMedReason
+    city: Paris
+    poster: P320
+    date: 2026-12-10
+    time: 11:00 - 13:00
+    timezone: Europe/Paris
